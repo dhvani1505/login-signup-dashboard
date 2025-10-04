@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Signup</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: #fff;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            width: 350px;
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #2897f9;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            color: #fff;
+        }
+
+        button:hover {
+            background: #3f86f8;
+        }
+
+        p {
+            margin-top: 15px;
+            font-size: 14px;
+            color: #555;
+        }
+
+        a {
+            color: #007bff;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .message {
+            margin-top: 15px;
+            font-size: 14px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .error {
+            color: red;
+        }
+
+        .success {
+            color: green;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Signup</h2>
+        <form id="signupForm">
+            <input type="text" id="name" placeholder="Name" required />
+            <input type="email" id="email" placeholder="Email" required />
+            <input type="password" id="password" placeholder="Password" required />
+            <button type="submit">Signup</button>
+        </form>
+        <p>Already have an account? <a href="index.html">Login</a></p>
+        <div id="msg" class="message"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById('signupForm');
+        const msg = document.getElementById('msg');
+
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+
+            const name = document.getElementById('name').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            msg.style.display = "block"; // make message visible
+
+            if (!name || !email || !password) {
+                msg.textContent = "All fields are required!";
+                msg.className = "message error";
+                return;
+            }
+
+            try {
+                const res = await fetch('https://crud-api-5f45.onrender.com/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    msg.textContent = data.message || "Signup successful! Redirecting...";
+                    msg.className = "message success";
+                    setTimeout(() => window.location.href = 'index.html', 1500);
+                } else {
+                    msg.textContent = data.error || data.message || "Signup failed!";
+                    msg.className = "message error";
+                }
+            } catch (err) {
+                msg.textContent = "Error: " + err.message;
+                msg.className = "message error";
+            }
+        });
+    </script>
+</body>
+
+</html>

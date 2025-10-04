@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .container {
+            background: #fff;
+            padding: 25px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            width: 90%;
+            max-width: 900px;
+        }
+
+        h2,
+        h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            margin: 3px;
+            font-weight: bold;
+        }
+
+        button.create {
+            background: #288df9;
+            color: #111;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        button.edit {
+            background: #87ceeb;
+            color: #111;
+        }
+
+        button.delete {
+            background: #f08080;
+            color: #fff;
+        }
+
+        button.logout {
+            background: #333;
+            color: #fff;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
+            background: #f2f2f2;
+        }
+
+        .msg {
+            font-size: 13px;
+            color: red;
+            margin-bottom: 5px;
+        }
+
+        #editModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+
+            align-items: center;
+            justify-content: center;
+        }
+
+        #editModal .modal-content {
+            background: #fff;
+            padding: 20px 25px;
+            border-radius: 10px;
+            width: 350px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        #editModal input {
+            margin: 8px 0;
+        }
+
+        #editModal button.save {
+            background: #28b3f9;
+            color: #111;
+            width: 100%;
+        }
+
+        #editModal button.cancel {
+            background: #ccc;
+            color: #111;
+            width: 100%;
+            margin-top: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Dashboard</h2>
+        <h3>Create Sub-User</h3>
+        <form id="createForm">
+            <input type="text" id="subName" placeholder="Name" required />
+            <div id="nameMsg" class="msg"></div>
+            <input type="email" id="subEmail" placeholder="Email" required />
+            <div id="emailMsg" class="msg"></div>
+            <input type="text" id="subDept" placeholder="Department" required />
+            <div id="deptMsg" class="msg"></div>
+            <button type="submit" class="create">Create</button>
+        </form>
+
+        <h3>Sub-Users List</h3>
+        <table id="usersTable">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Department</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+
+        <button id="logoutBtn" class="logout">Logout</button>
+    </div>
+
+    <div id="editModal">
+        <div class="modal-content">
+            <h3>Edit User</h3>
+            <input type="text" id="editName" placeholder="Name" />
+            <div id="editNameMsg" class="msg"></div>
+            <input type="email" id="editEmail" placeholder="Email" />
+            <div id="editEmailMsg" class="msg"></div>
+            <input type="text" id="editDept" placeholder="Department" />
+            <div id="editDeptMsg" class="msg"></div>
+            <button class="save" id="saveEditBtn">Save</button>
+            <button class="cancel" onclick="closeModal()">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        const BASE_URL = 'https://crud-api-5f45.onrender.com';
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = 'index.html';
+
+        const tableBody = document.querySelector('#usersTable tbody');
+        const editModal = document.getElementById('editModal');
+        let editingUserId = null;
+
+        // Load Users
+        async function loadUsers() {
+            try {
+                const res = await fetch(`${BASE_URL}/dashboard/users`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const users = await res.json();
+                tableBody.innerHTML = '';
+                users.forEach(u => {
+                    const row = document.createElement('tr');
+                    // Use data-id attribute for buttons
+                    row.innerHTML = `
+            <td>${u.name}</td>
+            <td>${u.email}</td>
+            <td>${u.department}</td>
+            <td>
+                <button class="edit" data-id="${u._id || u.id}" data-name="${u.name}" data-email="${u.email}" data-dept="${u.department}">Edit</button>
+                <button class="delete" data-id="${u._id || u.id}">Delete</button>
+            </td>`;
+                    tableBody.appendChild(row);
+                });
+
+                // Attach event listeners dynamically
+                document.querySelectorAll('.edit').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const id = btn.dataset.id;
+                        const name = btn.dataset.name;
+                        const email = btn.dataset.email;
+                        const dept = btn.dataset.dept;
+                        editUser(id, name, email, dept);
+                    });
+                });
+                document.querySelectorAll('.delete').forEach(btn => {
+                    btn.addEventListener('click', () => deleteUser(btn.dataset.id));
+                });
+
+            } catch (err) { console.error(err); }
+        }
+
+        // Create User
+        document.getElementById('createForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            document.getElementById('nameMsg').textContent = '';
+            document.getElementById('emailMsg').textContent = '';
+            document.getElementById('deptMsg').textContent = '';
+
+            const name = document.getElementById('subName').value.trim();
+            const email = document.getElementById('subEmail').value.trim();
+            const department = document.getElementById('subDept').value.trim();
+            let valid = true;
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!name) { document.getElementById('nameMsg').textContent = 'Enter name'; valid = false; }
+            if (!email) { document.getElementById('emailMsg').textContent = 'Enter email'; valid = false; }
+            else if (!emailRegex.test(email)) { document.getElementById('emailMsg').textContent = 'Invalid email'; valid = false; }
+            if (!department) { document.getElementById('deptMsg').textContent = 'Enter department'; valid = false; }
+            if (!valid) return;
+
+            try {
+                const res = await fetch(`${BASE_URL}/dashboard/user`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, department })
+                });
+                const data = await res.json();
+                if (res.ok) { e.target.reset(); loadUsers(); }
+                else alert(data.error || data.message || 'Create failed!');
+            } catch (err) { console.error(err); }
+        });
+
+        // Edit User
+        function editUser(id, name, email, department) {
+            editingUserId = id;
+            document.getElementById('editName').value = name;
+            document.getElementById('editEmail').value = email;
+            document.getElementById('editDept').value = department;
+            document.getElementById('editNameMsg').textContent = '';
+            document.getElementById('editEmailMsg').textContent = '';
+            document.getElementById('editDeptMsg').textContent = '';
+            editModal.style.display = 'flex';
+        }
+
+        // Save Edit
+        document.getElementById('saveEditBtn').addEventListener('click', async () => {
+            const name = document.getElementById('editName').value.trim();
+            const email = document.getElementById('editEmail').value.trim();
+            const department = document.getElementById('editDept').value.trim();
+            let valid = true;
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            document.getElementById('editNameMsg').textContent = '';
+            document.getElementById('editEmailMsg').textContent = '';
+            document.getElementById('editDeptMsg').textContent = '';
+            if (!name) { document.getElementById('editNameMsg').textContent = 'Enter name'; valid = false; }
+            if (!email) { document.getElementById('editEmailMsg').textContent = 'Enter email'; valid = false; }
+            else if (!emailRegex.test(email)) { document.getElementById('editEmailMsg').textContent = 'Invalid email'; valid = false; }
+            if (!department) { document.getElementById('editDeptMsg').textContent = 'Enter department'; valid = false; }
+            if (!valid) return;
+
+            try {
+                const res = await fetch(`${BASE_URL}/dashboard/user/${editingUserId}`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, department })
+                });
+                const data = await res.json();
+                if (!res.ok) alert(data.error || data.message || 'Update failed!');
+                else { closeModal(); loadUsers(); }
+            } catch (err) { console.error(err); }
+        });
+
+        // Delete User
+        async function deleteUser(id) {
+            if (!confirm('Delete this user?')) return;
+            try {
+                const res = await fetch(`${BASE_URL}/dashboard/user/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) alert(data.error || data.message || 'Delete failed!');
+                else loadUsers();
+            } catch (err) { console.error(err); }
+        }
+
+        // Close Modal
+        function closeModal() { editModal.style.display = 'none'; editingUserId = null; }
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('token');
+            window.location.href = 'index.html';
+        });
+
+        // Initial Load
+        loadUsers();
+    </script>
+</body>
+
+</html>
